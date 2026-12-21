@@ -1,0 +1,21 @@
+# Conserver uniquement les fichiers du modèle et du projet.
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/Maison.glb
+!/Maison.blend
+!/Apercu.jpg
+!/package.json
+!/package-lock.json
+!/src/
+/src/*
+!/src/compile.cjs
+!/src/view.js
+!/src/visite.html
+!/src/apercu.jpg
+!/src/geometry.json
+!/src/surfaces.py
+!/src/maison.py
+!/src/studio.py
+!/src/planche.py

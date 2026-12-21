@@ -1,0 +1,12 @@
+const fs=require('fs'), E=require('esbuild');
+process.chdir(__dirname);
+const read=name=>fs.readFileSync(name,'utf8');
+const jpeg=path=>'data:image/jpeg;base64,'+fs.readFileSync(path+'.jpg').toString('base64');
+const glb=fs.readFileSync('../Maison.glb').toString('base64');
+const modelData={fallback:jpeg('apercu'),boxes:JSON.parse(read('geometry.json')).map(a=>a.map(x=>typeof x==='number'?Math.round(x*10000)/10000:x))};
+const res=E.buildSync({absWorkingDir:__dirname,entryPoints:['./view.js'],write:false,bundle:true,format:'iife',target:'es2020',legalComments:'inline',minify:true});
+const path=require('node:path');
+const license=path.resolve(path.dirname(require.resolve('three')),'../LICENSE');
+const script='/*\n'+read(license)+'\n*/\n'+res.outputFiles[0].text.replaceAll('</script','<\\/script');
+let html=read('visite.html').replace('__MAISON__',()=>glb).replace('__MODEL_DATA__',()=>JSON.stringify(modelData)).replace('__SCRIPT__',()=>script);
+fs.writeFileSync('../index.html',html);

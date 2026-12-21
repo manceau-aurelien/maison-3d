@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Ma maison · Visite 3D</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#233932;--green:#204e42;--terra:#b05835;--soft:#66756f;--border:#e1e3dc;--paper:#fdfdf9;--bg:#f0f0ea;--pad:23px}
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
+body{display:grid;grid-template-columns:242px 1fr;grid-template-rows:75px 1fr;background:var(--paper);font:14px/1.4 "Segoe UI",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;accent-color:var(--green)}
+button{cursor:pointer;border:none;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.24;padding:0;transition:background .15s,color .15s;white-space:nowrap;touch-action:manipulation}
+button:hover{background:#e8ede8}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #d78054;outline-offset:3px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 25px;gap:18px;border-bottom:1px solid var(--border);grid-column:span 2;z-index:5}
+.brand{display:flex;gap:13px;align-items:center}
+.brand svg{height:37px;width:36px;color:var(--green);stroke-width:1.45}
+.brand h1{font:normal 25px/1.1 Georgia,serif;letter-spacing:-.9px;margin:0}
+.brand div div{color:var(--soft);font-size:12px;margin:2px 0 0}
+.pills{display:flex;align-items:center;gap:4px;padding:4px;border-radius:12px;background:#eff1ec}
+.pills button{padding:10px 15px;border-radius:9px;font-weight:600;font-size:13px}
+.pills button.active{background:var(--green);color:white;box-shadow:0 2px 4px #20352f13}
+.end{display:flex;align-items:center;gap:10px}
+.round{width:37px;height:37px;border:1px solid var(--border);border-radius:11px}
+aside{display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--border);min-height:0;overflow:auto;z-index:4;padding:25px 16px 21px;scrollbar-width:thin}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:1.8px;font-weight:700;margin:0 7px 12px;color:var(--soft)}
+.room{width:100%;justify-content:start;padding:9px 7px;gap:12px;margin:2px 0;border-radius:9px;min-height:40px;font-size:14px;letter-spacing:-.12px}
+.num{font:500 11.5px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;width:25px;height:25px;background:#eeefe9;border-radius:50%;color:#637069;flex:none}
+.room.active{color:var(--green);background:#e6eee8;font-weight:600}
+.room.active .num{background:var(--green);color:white}
+.room svg{color:#87938c;margin-left:auto;width:15px}
+.room:hover .num{background:var(--green);color:#fff}
+#rooms h2:not(:first-child){margin-top:19px}
+#rooms h2{margin-bottom:7px}
+.opts{padding:19px 7px 0;border-top:1px solid var(--border);margin-top:20px}
+.opts h2{margin:0 0 15px}
+.opts label{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0;cursor:pointer;font-size:13px}
+input[type=checkbox]{appearance:none;display:inline-block;width:33px;height:19px;border-radius:18px;position:relative;background:#c7cec9;margin:0;cursor:pointer}
+input[type=checkbox]:checked{background:var(--green)}
+input[type=checkbox]:after{content:'';position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #364c453b;transition:transform .15s}
+input[type=checkbox]:checked:after{transform:translateX(14px)}
+.opts label span{margin-right:auto}
+.opts label svg{width:16px}
+.opts input[type=range]{width:100%;height:4px;margin:0 0 4px;cursor:pointer;display:block}
+small{display:block;color:var(--soft);font-size:11.5px}
+#amount{color:var(--soft);font-size:12px}
+.note{font-size:11.5px;color:#737b76;line-height:1.5;margin:22px 0 0;display:flex;gap:7px;align-items:flex-start}
+.note i{width:6px;height:6px;background:var(--terra);border-radius:50%;margin-top:.53em;flex:none}
+main{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 48% 45%,#fcfcf8 0,#eeeee7 84%);touch-action:none}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline:0;cursor:grab}
+canvas:active{cursor:grabbing}
+.floating{background:#fffefaed;box-shadow:0 3px 20px #19281e0d,0 1px 3px #19281e10;border:1px solid #dfe1d9;backdrop-filter:blur(9px)}
+#mode{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:3}
+#mode button{min-width:84px;font-size:13.5px}
+#mode svg{width:17px}
+#helptext{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);font-size:12px;color:#66746d;white-space:nowrap;pointer-events:none}
+#tools{display:grid;gap:3px;position:absolute;right:var(--pad);bottom:40px;padding:4px;border-radius:12px}
+#tools button{border:none}
+#tools hr{border:0;border-top:1px solid #d9e0db;margin:0 6px}
+#info{position:absolute;left:var(--pad);top:20px;z-index:2;pointer-events:none;display:flex;align-items:center;gap:12px}
+#info div.tit{font:normal 26px/1.23 Georgia,serif;letter-spacing:-.8px}
+#info small{letter-spacing:.1px;font-size:12px;margin-top:3px}
+#stepNav{position:absolute;left:var(--pad);top:22px;z-index:3;padding:6px 8px;display:flex;align-items:center;gap:9px;border-radius:13px}
+#stepNav button{border:0;width:33px;height:33px}
+#roomTitle{font-weight:600;font-size:14px;padding:0 5px}
+#pins{pointer-events:none;position:absolute;inset:0;color:#263e34}
+.pin{position:absolute;border:1px solid #ffffffba;border-radius:20px;padding:4px 10px 4px 4px;background:#fffefaed;box-shadow:0 1px 5px #1e342342;transform:translate(-50%,-50%);pointer-events:auto;font-weight:600;font-size:12px;gap:6px}
+.pin .num{width:21px;height:21px;background:var(--green);color:white;font-size:10px}
+.pin:hover{background:var(--green);color:white}
+#fallback{width:100%;height:100%;object-fit:contain;margin:0;padding:24px}
+#loader{position:absolute;inset:0;display:grid;place-items:center;z-index:5;font:normal 20px Georgia,serif;color:#506054;background:var(--bg)}
+#loader span{display:inline-block;margin:0 9px;width:11px;height:11px;border-radius:50%;background:#b46743;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.15}}
+dialog{width:min(485px,93vw);padding:29px 32px 26px;border-radius:19px;border:1px solid #dcded6;background:var(--paper);color:var(--ink);box-shadow:0 18px 100px #112c2733;line-height:1.55}
+dialog::backdrop{background:#23332966;backdrop-filter:blur(4px)}
+dialog h3{margin:0 0 18px;font:normal 26px Georgia,serif;letter-spacing:-.6px}
+dialog p{margin:10px 0;color:#40534a;font-size:14px}
+dialog strong{color:var(--ink);font-weight:650}
+dialog button{margin-top:20px;border-radius:10px;display:inline-flex;font-weight:600;background:var(--green);color:white;padding:11px 19px}
+dialog button:hover{background:#296552}
+#drawer{display:none}
+body.inside #helptext{color:#233b30;background:#fffefaeb;border-radius:8px;padding:3px 8px;bottom:8px}
+body.inside canvas{cursor:move}
+body.inside main{background:linear-gradient(#b8d5df 0,#eaf2ee 44%,#d1dfcd 60%,#afbba7)}
+[hidden]{display:none!important}
+@media(min-height:820px){aside{padding-top:32px;padding-bottom:29px}.room{min-height:46px}}
+@media(max-height:745px){aside{padding-top:15px;padding-bottom:15px}.room{min-height:33px;padding:5px 7px}.opts{margin-top:10px;padding-top:12px}.opts label{margin:10px 0}.note{margin-top:16px}}
+@media(max-width:1020px){body{grid-template-columns:209px 1fr}aside{padding-left:10px;padding-right:10px}.brand h1{font-size:23px}.pills button{padding:10px 11px}header{padding:0 16px}#helptext{font-size:11.3px}.room{font-size:13px}#info div.tit{font-size:22px}}
+@media(max-width:830px){
+:root{--pad:13px}body{grid-template-columns:1fr;grid-template-rows:105px 1fr}
+header{grid-column:1;display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 48px;gap:0;padding:0 12px}
+.brand svg{height:28px;width:28px}.brand{gap:7px}.brand h1{font-size:22px}.brand div div{display:none}
+.end{grid-area:1/2;gap:6px}.end button{width:33px;height:33px}#drawer{display:flex;border:0;width:auto;padding:0 8px;font-size:13px}
+#levels{grid-area:2/1/3/3;width:100%;justify-content:center}#levels button{flex:1;padding:9px 6px;font-size:12.5px}
+aside{position:absolute;left:0;top:105px;bottom:0;background:#fdfdf9;width:232px;padding:15px 13px 15px;box-shadow:9px 0 30px #223a3214;display:none}
+body.open aside{display:flex}
+#info{top:14px}#info small{font-size:11.5px}#info div.tit{font-size:21px}
+#mode{bottom:36px}#mode button{min-width:0;padding:10px 13px;font-size:12px;gap:6px}
+#helptext{font-size:11px;bottom:10px}#tools{bottom:105px;right:10px;padding:2px}#tools button{height:33px;width:33px}
+#stepNav{padding:4px;gap:2px;top:14px}#stepNav button{width:30px;height:30px}#roomTitle{font-size:13px}
+.pin{padding:3px;gap:0}.pin .caption{display:none}
+}
+</style></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 36"><path d="M3 16 17 4l16 12v15H3ZM11 31V18l7-6 7 6v13M3 21h8m14 0h8M18 31v-9"/></svg><div><h1>Ma maison</h1><div>Reconstitution intérieure</div></div></div>
+ <div id="levels" class="pills" aria-label="Niveaux"><button data-level="0">Rez-de-chaussée</button><button data-level="1" class="active">Étage</button><button data-level="2">Ensemble</button></div>
+ <div class="end">
+ <button class="round" id="drawer" data-i="list">Pièces</button>
+ <button class="round" title="À propos de la maquette" aria-label="À propos de la maquette" id="help" data-i="info"></button>
+ <button class="round" title="Plein écran" aria-label="Plein écran" id="screen" data-i="screen"></button>
+ </div>
+</header>
+<aside id="side">
+ <nav id="rooms" aria-label="Entrer dans une pièce"></nav>
+ <div class="opts">
+ <h2>Affichage</h2>
+ <label><i data-i="sofa"></i><span>Mobilier</span><input id="furn" type="checkbox" checked></label>
+ <div id="cutOptions">
+ <label><i data-i="pin"></i><span>Repères</span><input id="tags" type="checkbox"></label>
+ <label for="cut"><i data-i="walls"></i><span>Hauteur de coupe</span><output id="amount"></output></label>
+ <input id="cut" type="range" min="0.22" max="2.50" step="0.01" value="1.11" aria-label="Hauteur de coupe">
+ <label id="explodeWrap" hidden><span>Écarter les niveaux</span><input id="spread" type="checkbox" checked></label>
+ </div>
+ <p class="note"><i></i><span>Les dimensions sont estimées et le mobilier est simplifié.</span></p>
+ </div>
+</aside>
+<main id="stage">
+  <div id="info"><div><div class="tit" id="title">Étage</div><small id="subtitle">Vue en coupe</small></div></div>
+  <div id="stepNav" class="floating" hidden><button class="round" data-i="prev" id="prev" title="Point de vue précédent" aria-label="Point de vue précédent"></button><span id="roomTitle"></span><button class="round" data-i="next" id="next" title="Point de vue suivant" aria-label="Point de vue suivant"></button></div>
+  <nav id="mode" class="pills floating" aria-label="Type de vue"><button data-mode="3d" data-i="cube" class="active">3D</button><button data-mode="plan" data-i="plan">Plan</button><button data-mode="visit" data-i="eye">Visite</button></nav>
+  <div id="helptext"></div>
+  <div id="tools" class="floating">
+   <button id="plus" class="round" data-i="plus" title="Zoom avant" aria-label="Zoom avant"></button>
+   <button id="minus" class="round" data-i="minus" title="Zoom arrière" aria-label="Zoom arrière"></button>
+   <hr>
+   <button id="reset" class="round" data-i="focus" title="Recentrer la vue" aria-label="Recentrer la vue"></button>
+  </div>
+  <div id="pins"></div>
+  <div id="loader"><div><span></span> Ouverture de la maquette…</div></div>
+  <img id="fallback" hidden alt="Aperçu de la maquette">
+</main>
+<dialog id="about">
+<h3>Explorer la maison</h3>
+<p><strong>En 3D</strong>, maintiens le clic gauche pour déplacer la caméra autour de la maison dans le sens de la souris. Utilise la molette ou pince l’écran pour zoomer. Le clic droit ou deux doigts servent à déplacer la vue.</p>
+<p><strong>En plan</strong>, active les repères pour situer les pièces. Le curseur règle la hauteur à laquelle les murs sont coupés. Tout à droite, ils apparaissent en entier.</p>
+<p><strong>En visite</strong>, sélectionne une pièce, puis maintiens le clic gauche et déplace la souris dans la direction où tu veux regarder. Utilise les flèches du clavier ou ZQSD pour te déplacer. Les chevrons changent de point de vue. La touche Échap ramène à la maquette.</p>
+<p>Le mobilier est simplifié et les dimensions sont approximatives. Au-dessus de l’étage, seul le départ de l’escalier est représenté. Cette maquette ne convient pas à la prise de cotes pour des travaux.</p>
+<form method="dialog"><button>Revenir à la maison</button></form>
+</dialog>
+<script id="data" type="application/octet-stream">__MAISON__</script>
+<script id="modelData" type="application/json">__MODEL_DATA__</script>
+<script>__SCRIPT__</script>
+</body></html>
