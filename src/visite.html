@@ -82,11 +82,29 @@ dialog button:hover{background:#296552}
 body.inside #helptext{color:#233b30;background:#fffefaeb;border-radius:8px;padding:3px 8px;bottom:8px}
 body.inside canvas{cursor:move}
 body.inside main{background:linear-gradient(#b8d5df 0,#eaf2ee 44%,#d1dfcd 60%,#afbba7)}
+#joystick{
+  --diameter:clamp(112px, 31vw, 134px);
+  position:absolute;z-index:3;left:max(19px,env(safe-area-inset-left));bottom:calc(103px + env(safe-area-inset-bottom));
+  width:var(--diameter);height:var(--diameter);border-radius:50%;
+  background:#fffefadb;box-shadow:0 3px 14px #13262030,inset 0 0 0 1px #ffffffbc;
+  border:1px solid #26483d3b;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;
+}
+#joystick svg{width:100%;height:100%;color:var(--green);stroke-width:2.6;pointer-events:none}
+#joystick circle{stroke-width:1;stroke-opacity:.18}
+#thumb{
+  position:absolute;inset:30%;border-radius:50%;pointer-events:none;
+  background:var(--green);border:2px solid #fffefad9;box-shadow:0 2px 6px #14392c4d;
+  transition:transform .12s ease-out;
+}
+#thumb::after{content:'';position:absolute;inset:38%;border-radius:50%;background:#fffefae0}
+#joystick.held{cursor:grabbing;background:#fffefaf0}
+#joystick.held #thumb{transition:none}
 [hidden]{display:none!important}
 @media(min-height:820px){aside{padding-top:32px;padding-bottom:29px}.room{min-height:46px}}
 @media(max-height:745px){aside{padding-top:15px;padding-bottom:15px}.room{min-height:33px;padding:5px 7px}.opts{margin-top:10px;padding-top:12px}.opts label{margin:10px 0}.note{margin-top:16px}}
 @media(max-width:1020px){body{grid-template-columns:209px 1fr}aside{padding-left:10px;padding-right:10px}.brand h1{font-size:23px}.pills button{padding:10px 11px}header{padding:0 16px}#helptext{font-size:11.3px}.room{font-size:13px}#info div.tit{font-size:22px}}
-@media(max-width:830px){
+@media(max-width:830px), (any-pointer:coarse) and (max-height:540px){
 :root{--pad:13px}body{grid-template-columns:1fr;grid-template-rows:105px 1fr}
 header{grid-column:1;display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 48px;gap:0;padding:0 12px}
 .brand svg{height:28px;width:28px}.brand{gap:7px}.brand h1{font-size:22px}.brand div div{display:none}
@@ -98,7 +116,19 @@ body.open aside{display:flex}
 #mode{bottom:36px}#mode button{min-width:0;padding:10px 13px;font-size:12px;gap:6px}
 #helptext{font-size:11px;bottom:10px}#tools{bottom:105px;right:10px;padding:2px}#tools button{height:33px;width:33px}
 #stepNav{padding:4px;gap:2px;top:14px}#stepNav button{width:30px;height:30px}#roomTitle{font-size:13px}
+body.inside #tools{bottom:calc(103px + env(safe-area-inset-bottom))}
+body.inside #mode{bottom:calc(36px + env(safe-area-inset-bottom))}
+body.inside #helptext{bottom:calc(8px + env(safe-area-inset-bottom));max-width:96%;text-align:center;font-size:clamp(10px,2.9vw,11.5px)}
 .pin{padding:3px;gap:0}.pin .caption{display:none}
+}
+@media(max-height:540px) and (min-width:500px) and (max-width:830px), (max-height:540px) and (min-width:500px) and (any-pointer:coarse){
+  body{grid-template-rows:54px 1fr}
+  header{grid-template-columns:1fr auto;grid-template-rows:54px;gap:12px}
+  .brand{display:none}#levels{grid-area:1/1}aside{top:54px}
+  #joystick{--diameter:110px;bottom:max(15px,env(safe-area-inset-bottom))}
+  body.inside #tools{bottom:max(15px,env(safe-area-inset-bottom))}
+  body.inside #mode{bottom:calc(34px + env(safe-area-inset-bottom))}
+  #stepNav{top:10px}
 }
 </style></head>
 <body>
@@ -130,6 +160,13 @@ body.open aside{display:flex}
   <div id="stepNav" class="floating" hidden><button class="round" data-i="prev" id="prev" title="Point de vue précédent" aria-label="Point de vue précédent"></button><span id="roomTitle"></span><button class="round" data-i="next" id="next" title="Point de vue suivant" aria-label="Point de vue suivant"></button></div>
   <nav id="mode" class="pills floating" aria-label="Type de vue"><button data-mode="3d" data-i="cube" class="active">3D</button><button data-mode="plan" data-i="plan">Plan</button><button data-mode="visit" data-i="eye">Visite</button></nav>
   <div id="helptext"></div>
+  <div id="joystick" role="group" aria-label="Joystick de déplacement" aria-describedby="helptext" hidden>
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="35"/>
+      <path d="M52 17l8-7 8 7M103 52l7 8-7 8M52 103l8 7 8-7M17 52l-7 8 7 8"/>
+    </svg>
+    <span id="thumb"></span>
+  </div>
   <div id="tools" class="floating">
    <button id="plus" class="round" data-i="plus" title="Zoom avant" aria-label="Zoom avant"></button>
    <button id="minus" class="round" data-i="minus" title="Zoom arrière" aria-label="Zoom arrière"></button>
@@ -144,7 +181,9 @@ body.open aside{display:flex}
 <h3>Explorer la maison</h3>
 <p><strong>En 3D</strong>, maintiens le clic gauche pour déplacer la caméra autour de la maison dans le sens de la souris. Utilise la molette ou pince l’écran pour zoomer. Le clic droit ou deux doigts servent à déplacer la vue.</p>
 <p><strong>En plan</strong>, active les repères pour situer les pièces. Le curseur règle la hauteur à laquelle les murs sont coupés. Tout à droite, ils apparaissent en entier.</p>
-<p><strong>En visite</strong>, sélectionne une pièce, puis maintiens le clic gauche et déplace la souris dans la direction où tu veux regarder. Utilise les flèches du clavier ou ZQSD pour te déplacer. Les chevrons changent de point de vue. La touche Échap ramène à la maquette.</p>
+<p id="phoneGuide" hidden><strong>En visite sur téléphone</strong>, pousse le joystick en bas à gauche vers le haut pour avancer, vers le bas pour reculer ou sur les côtés pour te décaler. Relâche-le pour t’arrêter. Avec l’autre doigt, glisse sur la pièce pour regarder autour de toi.</p>
+<p><strong>Sur ordinateur</strong>, maintiens le clic gauche pour regarder autour de toi et utilise les flèches du clavier ou ZQSD pour marcher. Échap ramène à la maquette.</p>
+<p>Les chevrons à côté du nom de la pièce changent de point de vue. Sélectionne une pièce de l’autre niveau pour changer d’étage.</p>
 <p>Le mobilier est simplifié et les dimensions sont approximatives. Au-dessus de l’étage, seul le départ de l’escalier est représenté. Cette maquette ne convient pas à la prise de cotes pour des travaux.</p>
 <form method="dialog"><button>Revenir à la maison</button></form>
 </dialog>

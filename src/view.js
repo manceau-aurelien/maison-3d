@@ -35,7 +35,21 @@ const stairCut=new T.Plane(new T.Vector3(0,1,0),10);
 let stairWell;
 let sep=()=>level===2&&$('spread').checked;
 let page=()=>mode==='visit';
-let mobile=()=>window.innerWidth<831;
+const compact=matchMedia('(max-width:830px), (any-pointer:coarse) and (max-height:540px)');
+const coarse=matchMedia('(any-pointer:coarse)');
+const mobile=()=>compact.matches;
+// La largeur de la fenêtre seule ne distingue pas un téléphone d'un ordinateur.
+function phone(){
+ if(!coarse.matches&&!navigator.maxTouchPoints)return false;
+ const ua=navigator.userAgent;
+ if(/iPad|Macintosh|Tablet|Kindle|Silk\//i.test(ua))return false;
+ if(/iPhone|Windows Phone/i.test(ua))return true;
+ const phoneBrowser=navigator.userAgentData?.mobile||/Android.*Mobile|Mobile.*Firefox/i.test(ua);
+ return !!phoneBrowser&&Math.min(screen.width,screen.height)<600;
+}
+const showStick=()=>page()&&phone();
+const joystick=$('joystick'),thumb=$('thumb');
+const stick={id:null,right:0,front:0,x:0,y:0,radius:1};
 function collapse(){document.body.classList.remove('open')}
 function activeButton(el,b){el.classList.toggle('active',b);el.setAttribute('aria-pressed',String(b))}
 function roomNav(){
@@ -59,12 +73,16 @@ function refresh(){
  each('[data-mode]',n=>activeButton(n,n.dataset.mode===mode));
  each('[data-room]',n=>activeButton(n,page()&&+n.dataset.room===current));
  $('stepNav').hidden=!page();
+ joystick.hidden=!showStick();
+ $('phoneGuide').hidden=!phone();
+ if(joystick.hidden&&stick.id!==null)releaseStick();
  $('explodeWrap').hidden=level!==2;
  $('info').hidden=$('cutOptions').hidden=page();
  $('title').textContent=['Rez-de-chaussée','Étage','Les deux niveaux'][level];
  $('subtitle').textContent=level===2?(sep()?'Niveaux côte à côte':'Niveaux superposés'):mode==='plan'?'Vue en plan':+$('cut').value>2.48?'Murs entiers':'Vue en coupe';
  $('roomTitle').textContent=presets[current][1];
- $('helptext').textContent=mobile()?(page()?'Glisse pour regarder autour de toi':'Glisse pour explorer · Pince pour zoomer'):
+ $('helptext').textContent=!joystick.hidden?'Joystick pour marcher · Glisse pour regarder':
+ mobile()?(page()?'Glisse pour regarder autour de toi':'Glisse pour explorer · Pince pour zoomer'):
  page()?'Glisser pour regarder   ·   Flèches ou ZQSD pour se déplacer':mode==='plan'?'Glisser pour déplacer   ·   Molette pour zoomer':'Glisser pour tourner   ·   Molette pour zoomer   ·   Clic droit pour déplacer';
 }
 function fit(reset=false){
@@ -138,14 +156,14 @@ function overview(l,m='3d'){
  orbit.enabled=true;orbit.enableRotate=mode!=='plan';
  orbit.mouseButtons.LEFT=mode==='plan'?T.MOUSE.PAN:T.MOUSE.ROTATE;
  orbit.touches.ONE=mode==='plan'?T.TOUCH.PAN:T.TOUCH.ROTATE;
- key.clear();drag=null;
+ stopInput();
  showObjects();fit(true);collapse();
 }
 function visit(i){
  if(!active)return;
  current=(i+presets.length)%presets.length;
  const [l,,,from,to]=presets[current];level=l;visited[l]=current;mode='visit';
- orbit.enabled=false;key.clear();drag=null;eye.position.copy(vec(...from));eye.position.y+=2.41*level;
+ orbit.enabled=false;stopInput();eye.position.copy(vec(...from));eye.position.y+=2.41*level;
  yaw=Math.atan2(to[0]-from[0],to[1]-from[1]);
  pitch=Math.atan2(to[2]-from[2],Math.hypot(to[0]-from[0],to[1]-from[1]));
  eye.fov=mobile()?85:current===4?86:current===2?76:69;eye.updateProjectionMatrix();
@@ -169,8 +187,51 @@ function project(){
     pin.hidden=Math.abs(point.x)>.99||point.y<-.93||point.y>.97;
  });
 }
+function releaseStick(){
+ const id=stick.id;
+ stick.id=null;stick.front=stick.right=0;
+ joystick.classList.remove('held');
+ thumb.style.transform='';
+ if(id!==null&&joystick.hasPointerCapture(id))joystick.releasePointerCapture(id);
+}
+function stopInput(){
+ key.clear();releaseStick();
+ if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id);
+ drag=null;
+}
+function moveStick(e){
+ if(stick.id!==e.pointerId)return;
+ const x=e.clientX-stick.x,y=e.clientY-stick.y;
+ const distance=Math.hypot(x,y);
+ const scale=stick.radius/Math.max(stick.radius,distance);
+ thumb.style.transform='translate3d('+x*scale+'px,'+y*scale+'px,0)';
+ // Le centre du disque reste neutre pour éviter les petits mouvements involontaires.
+ const deadZone=.16;
+ const speed=clamp((distance/stick.radius-deadZone)/(1-deadZone),0,1)/Math.max(1,distance);
+ stick.right=x*speed;stick.front=-y*speed;
+ if(speed)draw();
+}
+function bindStick(){
+ joystick.addEventListener('contextmenu',e=>e.preventDefault());
+ joystick.addEventListener('pointerdown',e=>{
+   if(joystick.hidden||!page()||stick.id!==null||e.button!==0)return;
+   e.preventDefault();collapse();
+   const bounds=joystick.getBoundingClientRect();
+   stick.id=e.pointerId;
+   stick.x=bounds.left+bounds.width/2;stick.y=bounds.top+bounds.height/2;
+   stick.radius=bounds.width*.30;
+   joystick.setPointerCapture(stick.id);
+   joystick.classList.add('held');
+   moveStick(e);
+ });
+ joystick.addEventListener('pointermove',moveStick);
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   joystick.addEventListener(type,e=>{if(stick.id===e.pointerId)releaseStick()});
+ }
+}
+const walking=()=>key.size>0||stick.front!==0||stick.right!==0;
 function walk(dt){
- let right=0,front=0;
+ let right=stick.right,front=stick.front;
  for(const k of key){
     if(['arrowup','z','w'].includes(k))front++;
     if(['arrowdown','s'].includes(k))front--;
@@ -207,16 +268,17 @@ function walk(dt){
 function tick(t){
  frame=0;if(!active)return;
  const dt=Math.min(.05,(t-last)/1000);last=t;
- if(page()){if(key.size)walk(dt);look()}
+ if(page()){if(walking())walk(dt);look()}
  else orbit.update();
  project();
  renderer.render(scene,page()?eye:ortho);
- if(page()&&key.size)draw();
+ if(page()&&walking())draw();
 }
 function draw(){if(!frame)frame=requestAnimationFrame(tick)}
 function bindings(){
- $('help').onclick=()=>$('about').showModal();
- $('drawer').onclick=()=>document.body.classList.toggle('open');
+ bindStick();
+ $('help').onclick=()=>{stopInput();$('about').showModal()};
+ $('drawer').onclick=()=>{stopInput();document.body.classList.toggle('open')};
  $('screen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()};
  if(!document.fullscreenEnabled)$('screen').hidden=true;
  $('plus').onclick=()=>zoom(1.23);$('minus').onclick=()=>zoom(.813);
@@ -239,7 +301,11 @@ function bindings(){
     }
  });
  addEventListener('keyup',e=>key.delete(e.key.toLowerCase()));
- addEventListener('blur',()=>{key.clear();drag=null});
+ addEventListener('blur',stopInput);
+ addEventListener('pagehide',stopInput);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopInput()});
+ coarse.addEventListener('change',refresh);
+ compact.addEventListener('change',()=>{stopInput();refresh()});
  canvas.addEventListener('pointerdown',e=>{
    collapse();
    // La souris pilote la caméra. Au toucher, le doigt entraîne la scène.
@@ -248,6 +314,7 @@ function bindings(){
      orbit.rotateSpeed=-.69*direction;
      return;
    }
+   if(drag)return;
    canvas.setPointerCapture(e.pointerId);
    drag={x:e.clientX,y:e.clientY,id:e.pointerId,direction};
  });
@@ -258,7 +325,7 @@ function bindings(){
    pitch=clamp(pitch-(e.clientY-drag.y)*f,-1.34,1.35);
    drag.x=e.clientX;drag.y=e.clientY;draw();
  });
- for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,()=>{drag=null});
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{if(drag?.id===e.pointerId)drag=null});
  canvas.addEventListener('wheel',e=>{if(page()){e.preventDefault();zoom(e.deltaY<0?1.06:.943)}},{passive:false});
  new ResizeObserver(resize).observe(stage);
 }
